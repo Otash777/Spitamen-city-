@@ -1,4 +1,4 @@
-Spitamen City by OTA: прятки 3D, сайт без claude.ai
+Spitamen Online by OTA: прятки 3D, сайт без claude.ai
 
 Файлы:
 index.html — сама игра (главный файл)
