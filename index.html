@@ -125,6 +125,7 @@ input{width:min(340px,80vw);padding:12px 14px;border-radius:16px;border:1px soli
 
 <div id="ojoin" class="scr hide"><h2>Войти по коду</h2>
 <p style="max-width:340px;margin:0 0 6px;opacity:.9">Введите код комнаты друга или вставьте ссылку. Игра зайдёт только в уже созданную комнату.</p>
+<label>Моя роль</label><div class="row" id="jPref"></div>
 <input id="room" maxlength="80" placeholder="Код комнаты" autocapitalize="off" autocomplete="off">
 <button class="g bt" id="oGo" style="margin:8px auto">Войти</button>
 <button class="g bt" id="jBack" style="margin:4px auto">Назад</button></div>
@@ -159,6 +160,7 @@ input{width:min(340px,80vw);padding:12px 14px;border-radius:16px;border:1px soli
 <div id="lobby" class="g bb hide" style="left:50%;right:auto;transform:translateX(-50%);top:52px;width:min(480px,68vw);padding:12px 14px;border-radius:20px;text-align:left;max-height:84vh;overflow:auto">
 <div id="lbT" style="font-size:15px;font-weight:700">Лобби</div>
 <div id="lbList" style="white-space:pre;font-size:13px;margin:6px 0;line-height:1.5"></div>
+<div style="display:flex;gap:6px;align-items:center;margin:2px 0 8px;font-size:13px;flex-wrap:wrap"><span>Моя роль:</span><button class="g" id="lbRS" style="padding:6px 12px;border-radius:12px;font-size:13px">Искатель</button><button class="g" id="lbRH" style="padding:6px 12px;border-radius:12px;font-size:13px">Прячусь</button><button class="g" id="lbRA" style="padding:6px 12px;border-radius:12px;font-size:13px">Авто</button></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="g on hide" id="lbStart" style="padding:8px 14px;border-radius:14px;font-size:14px">Начать игру</button><button class="g" id="lbReady" style="padding:8px 14px;border-radius:14px;font-size:14px">Готов</button><button class="g" id="lbShare" style="padding:8px 14px;border-radius:14px;font-size:14px">Позвать друзей</button><button class="g" id="lbLook" style="padding:8px 14px;border-radius:14px;font-size:14px">Посмотреть на игрока</button><button class="g" id="lbExit" style="padding:8px 14px;border-radius:14px;font-size:14px">Выйти</button></div>
 <div style="display:flex;gap:6px;margin-top:8px"><input id="chIn" maxlength="60" placeholder="Сообщение игрокам" style="flex:1;min-width:0;width:auto;margin:0;padding:8px 10px;font-size:14px"><button class="g" id="chSend" style="padding:8px 12px;border-radius:12px;font-size:14px">Отправить</button></div></div>
 <div id="nick" class="scr hide"><h1>Spitamen Online</h1><p class="ny" style="text-align:center">by OTA</p><label>Придумай ник</label><input id="nickIn" maxlength="14" placeholder="Твой ник"><button class="g bt" id="nickOk" style="margin:8px auto">Играть</button></div>
@@ -659,7 +661,7 @@ curGM=online?'classic':(gmo||S.gm||'classic');surT=0;if(online)stat('online');el
 if(online){const rf=mulberry(hash(code));populate(fullMap(pendingMap||BUILTIN[0],rf))}
 else populate(curGM=='build'?L:fullMap(L||allMaps()[S.msel]||BUILTIN[0]));
 const nSeek=(online||role!='hide'||curGM=='free'||curGM=='build')?0:({classic:2,blitz:3,survive:1,night:2}[curGM]||2);
-Object.assign(P,{x:SP.x,z:SP.z,yaw:0,pitch:0,vx:0,vz:0,ty:0,tp:0});if(online){const h=hash(myId);P.x=SP.x+((h%9)-4)*1.1;P.z=SP.z-((h>>>5)%4)*1.4}spdT=radT=invT=0;pkQ.length=0;if(curGM!='build')for(let i=0;i<14;i++)spawnPick();camInit=false;score=0;found=0;pT=0;phase=(online||curGM=='free'||curGM=='build')?0:1;inGame=true;running=true;
+Object.assign(P,{x:SP.x,z:SP.z,yaw:0,pitch:0,vx:0,vz:0,ty:0,tp:0});if(online)spawnRing();spdT=radT=invT=0;pkQ.length=0;if(curGM!='build')for(let i=0;i<14;i++)spawnPick();camInit=false;score=0;found=0;pT=0;phase=(online||curGM=='free'||curGM=='build')?0:1;inGame=true;running=true;
 T=(curGM=='free'||curGM=='build')?9999:role=='hide'?({classic:90,blitz:60,survive:150,night:90}[curGM]||90):({classic:120,blitz:60,survive:90,night:120}[curGM]||120);setW(S.own['w'+S.wp]?S.wp:0);
 const nb=online||curGM=='free'||curGM=='build'?0:role=='hide'?({classic:5,blitz:8,survive:6,night:5}[curGM]||5):({classic:8,blitz:12,survive:10,night:8}[curGM]||8);
 spawnBots(nb);
@@ -667,7 +669,7 @@ for(let i=0;i<nSeek;i++)addSeeker(i);
 $('tot').textContent=online?'—':nb;
 BTN.forEach(i=>$(i).classList.add('hide'));$('gear').classList.remove('hide');$('fs').classList.remove('hide');setRoleUI();buildUI(curGM=='build');
 setAmb();sfx('start');$('hud').classList.remove('hide');$('res').textContent='';$('rot').classList.toggle('hide',innerHeight<=innerWidth);placeJoy();
-if(online){joinBt=bt;decided=false;noH=noS=0;onPh='lobby';myReady=false;goT=0;lobForce=false;setLobbyUI(true);$('ost').textContent='';chatLog.length=0;$('chat').classList.remove('hide');$('chBtn').classList.remove('hide');toast('Комната '+code.toUpperCase()+'. Дождитесь игроков, хозяин нажимает Начать игру')}
+if(online){joinBt=bt;decided=false;noH=noS=0;onPh='lobby';myReady=false;goT=0;lobForce=false;setLobbyUI(true);$('ost').textContent='';roundOver=false;playT=bt;lastHost='';pub({hi:1},1);pubState();chatLog.length=0;$('chat').classList.remove('hide');$('chBtn').classList.remove('hide');toast('Комната '+code.toUpperCase()+'. Дождитесь игроков, хозяин нажимает Начать игру')}
 else if(role=='hide')toast('Наведи на предмет и нажми , чтобы спрятаться');
 if(!fsEl())goFS()}
 const angD=(a,b)=>{let d=a-b;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;return d};
@@ -792,11 +794,11 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- Онлайн (MQTT: Wi-Fi и мобильный интернет, свой сервер не нужен) ---------- */
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker-cn.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker.mqtt-dashboard.com:8884/mqtt','wss://mqtt.eclipseprojects.io/mqtt','wss://test.mosquitto.org:8081','wss://public.mqtthq.com:8084/mqtt','wss://public:public@public.cloud.shiftr.io','wss://broker.mqttdashboard.com:8884/mqtt'],TP='spitamen-hide-ota/';
-let onPh='play',myReady=false,goT=0,lobT=0,lobForce=false,lobMsg='',lobMsgT=0;const oSk=()=>S.sk;
+let onPh='play',myReady=false,goT=0,lobT=0,lobForce=false,lobMsg='',lobMsgT=0,onT=150,roundOver=false,myStartRole='seek',playT=0,lastHost='';const oSk=()=>S.sk;
 function faceNearest(){let bd=1e9,br=null;for(const r of rem.values()){const d=Math.hypot(r.x-P.x,r.z-P.z);if(d<bd){bd=d;br=r}}if(br){P.ty=Math.atan2(-(br.x-P.x),-(br.z-P.z));P.tp=0}}
 let joinCb=null,joinTO=0;let mqs=[],cfgStr='',alive=0,qn=0,connTO=0,code='',joinBt=0,decided=false,noH=0,noS=0,hidCnt=0,totCnt=1;const myId=Math.random().toString(36).slice(2,8),rem=new Map();
 const seenK=new Set();
-function pub(o,all){o.id=myId;o.q=++qn;const m=JSON.stringify(o);let k=0;for(const c of mqs){if(!c.connected)continue;try{c.publish(TP+code+'/s',m)}catch(e){}if(!all&&++k>=5)break}}
+function pub(o,all){o.id=myId;o.q=++qn;const m=JSON.stringify(o);let k=0;for(const c of mqs){if(!c.connected)continue;try{c.publish(TP+code+'/s',m)}catch(e){}}}
 function pubState(){pub({x:+P.x.toFixed(2),z:+P.z.toFixed(2),ry:+P.yaw.toFixed(2),skin:oSk(),hat:S.hat,face:S.face,pt,role,pf:S.pref,nm:S.nick,ac:S.acc,cb:S.cb,cs:S.cs,ch:S.ch,rd:myReady?1:0,ph:onPh})}
 function leave(){clearTimeout(connTO);clearTimeout(joinTO);joinCb=null;try{pub({bye:1},1)}catch(e){}mqs.forEach(c=>{try{c.end(true)}catch(e){}});mqs=[];alive=0}
 function dropR(id){const r=rem.get(id);if(r){scene.remove(r.g);if(r.pg)scene.remove(r.pg);rem.delete(id)}}
@@ -821,11 +823,15 @@ if(botGen!==p.k||botList.length!=p.bs.length){botGen=p.k;spawnBots(p.bs.length);
 p.bs.forEach((a,i)=>{const b=botList[i];if(!b||!Array.isArray(a))return;b.tx=+a[0]||0;b.tz=+a[1]||0;b.h=+a[2]||0;const st=a[3]|0;
 if(st>=1&&!b.hid){b.hid=true;scene.remove(b.p);b.p=mkProp(Math.max(0,Math.min(8,a[4]|0)));b.p.userData.bot=b;b.x=b.tx;b.z=b.tz;b.p.position.set(b.x,0,b.z);b.p.rotation.y=b.h;scene.add(b.p);b.g.visible=false}
 if(st==2&&!b.found)reveal(b)})}
-function onMsg(t,m){t=String(t);if(t.endsWith('/cfg')){try{onCfg(JSON.parse(m.toString()))}catch(e){}return}
+function onMsg(t,m){try{onMsg0(t,m)}catch(e){try{console.warn('onMsg',e)}catch(x){}}}
+function fbAvatar(){const g=new THREE.Group();g.add(cyl(.3,.3,1.1,0x4488cc,0,.8,0,12),sph(.28,0xffd9b5,0,1.6,0));return g}
+function onMsg0(t,m){t=String(t);if(t.endsWith('/cfg')){try{onCfg(JSON.parse(m.toString()))}catch(e){}return}
 let p;try{p=JSON.parse(m.toString())}catch(e){return}if(!p||p.id==myId)return;
 if(joinCb&&!p.bye){const f=joinCb;joinCb=null;clearTimeout(joinTO);f()}
 if(p.q!=null){const key=p.id+':'+p.q;if(seenK.has(key))return;seenK.add(key);if(seenK.size>3000)seenK.clear()}
 if(p.bye){dropR(p.id);return}
+if(p.hi){pubState();return}
+if(p.end){if(onPh=='play')finishRound(p.w=='seek'?'seek':'hide');return}
 if(p.ch!=null){const r0=rem.get(p.id);addChat((r0&&r0.nm)||cleanNick(p.nm)||'Игрок',cleanChat(p.ch));sfx('join');return}
 if(p.pg){pub({pn:p.pg,to:p.id});return}
 if(p.pn){if(p.to==myId){const r1=rem.get(p.id);if(r1)r1.ping=Math.min(9999,Date.now()-p.pn)}return}
@@ -834,8 +840,8 @@ if(p.hit){if(p.hit==myId&&role=='hide'&&inGame){role=ocfg.mode=='classic'?'out':
 if(p.hb!=null){if(isHost()&&p.k===botGen){const b=botList[p.hb|0];if(b&&!b.found&&b.hid)reveal(b)}return}
 if(p.bs){if(p.id<myId)applyBots(p);return}
 if(!inGame)return;
-let r=rem.get(p.id);if(!r){const g=mkChar(p.skin,p.hat,p.face,p.ac,colsOf(p.cb,p.cs,p.ch));g.userData.prop=true;g.userData.rid=p.id;scene.add(g);r={g,pg:null,pt:-1,x:+p.x||0,z:+p.z||0,ry:+p.ry||0,role:null,pf:'auto',nm:'',lq:0,sk:[p.skin|0,p.hat|0,p.face|0,p.ac|0,p.cb|0,p.cs|0,p.ch|0].join()};rem.set(p.id,r);if(onPh=='lobby'){lobMsg=(cleanNick(p.nm)||'Игрок')+' вошёл в комнату';lobMsgT=bt+10;faceNearest();updLobby()}}
-else{const sk2=[p.skin|0,p.hat|0,p.face|0,p.ac|0,p.cb|0,p.cs|0,p.ch|0].join();if(r.sk!==sk2){r.sk=sk2;const og=r.g,ng=mkChar(p.skin,p.hat,p.face,p.ac,colsOf(p.cb,p.cs,p.ch));ng.userData.prop=true;ng.userData.rid=p.id;ng.position.copy(og.position);ng.rotation.copy(og.rotation);scene.remove(og);scene.add(ng);r.g=ng;r.tag=null;r.nm=null}}
+let r=rem.get(p.id);if(!r){let g;try{g=mkChar(p.skin,p.hat,p.face,p.ac,colsOf(p.cb,p.cs,p.ch))}catch(e){g=fbAvatar()}g.userData.prop=true;g.userData.rid=p.id;scene.add(g);r={g,pg:null,pt:-1,x:+p.x||0,z:+p.z||0,ry:+p.ry||0,role:null,pf:'auto',nm:'',lq:0,sk:[p.skin|0,p.hat|0,p.face|0,p.ac|0,p.cb|0,p.cs|0,p.ch|0].join()};rem.set(p.id,r);if(onPh=='lobby'){lobMsg=(cleanNick(p.nm)||'Игрок')+' вошёл в комнату';lobMsgT=bt+10;faceNearest();updLobby()}}
+else{const sk2=[p.skin|0,p.hat|0,p.face|0,p.ac|0,p.cb|0,p.cs|0,p.ch|0].join();if(r.sk!==sk2){r.sk=sk2;const og=r.g;let ng;try{ng=mkChar(p.skin,p.hat,p.face,p.ac,colsOf(p.cb,p.cs,p.ch))}catch(e){ng=fbAvatar()}ng.userData.prop=true;ng.userData.rid=p.id;ng.position.copy(og.position);ng.rotation.copy(og.rotation);scene.remove(og);scene.add(ng);r.g=ng;r.tag=null;r.nm=null}}
 if(p.q!=null){if(p.q<=r.lq)return;r.lq=p.q}
 r.rd=p.rd?1:0;r.ph=p.ph=='play'?'play':'lobby';r.tx=+p.x||0;r.tz=+p.z||0;r.try=+p.ry||0;r.seen=Date.now();r.pf=p.pf=='seek'||p.pf=='hide'?p.pf:'auto';
 const nm=cleanNick(p.nm)||'Игрок';if(r.nm!==nm){if(r.tag)r.g.remove(r.tag);else if(r.nm===''){toast('В комнате: '+nm);sfx('join')};r.nm=nm;r.tag=tagSprite(nm);r.g.add(r.tag)}
@@ -884,30 +890,30 @@ setInterval(()=>{if(online&&inGame)pubState();const n=Date.now();for(const[id,r]
 setInterval(()=>{if(online&&inGame)pub({pg:Date.now()})},3000);
 setInterval(()=>{if(online&&inGame&&isHost()){const m=JSON.stringify({c:code,h:S.nick,n:rem.size+1,m:ocfg.mode,b:ocfg.bots,mp:(ocfg.map&&ocfg.map.n)||'Город',ph:onPh});for(const c of mqs)if(c.connected)try{c.publish(TP+'rooms/'+code,m)}catch(e){}}},5000);
 function assignRoles(){const all=[{id:myId,pf:S.pref}];for(const[id,r]of rem)all.push({id,pf:r.pf||'auto'});all.sort((a,b)=>a.id<b.id?-1:1);
-const ns=Math.max(1,Math.round(all.length/4)),out=new Set();
-for(const p of all)if(p.pf=='seek'&&out.size<ns)out.add(p.id);
-for(const p of all)if(p.pf=='auto'&&out.size<ns)out.add(p.id);
-if(!out.size)out.add(all[0].id);return out}
+const out=new Set();let ns=0;for(const p of all)if(p.pf=='seek'){out.add(p.id);ns++}
+const target=Math.max(1,Math.round(all.length/4));for(const p of all)if(p.pf=='auto'&&ns<target){out.add(p.id);ns++}
+return out}
 function onlineTick(dt){let hid=role=='hide'?1:0,sk=role=='seek'?1:0,tot=1,rs=false;
 for(const r of rem.values()){tot++;if(r.role=='hide')hid++;else if(r.role=='seek'){sk++;rs=true}}
 for(const b of botList)if(!b.found)hid++;
 hidCnt=hid;totCnt=tot;plT-=dt;if(plT<=0){plT=.6;updRoster()}
+{const hh=hostId();if(lastHost&&hh!==lastHost)toast(hh==myId?'Теперь ты хозяин комнаты':'Хозяин вышел. Новый хозяин: '+((rem.get(hh)&&rem.get(hh).nm)||'игрок'));lastHost=hh}
 for(const r of rem.values()){if(r.g.visible&&Math.hypot((r.tx||0)-r.x,(r.tz||0)-r.z)>.15){r.stpT=(r.stpT||0)+dt;if(r.stpT>.45){r.stpT=0;stepAt(r.x,r.z)}}}
 if(onPh=='lobby'){if(isQuick&&rem.size>=8&&bt-joinBt>3){isQuick=false;quickN=quickN%9+1;$('room').value='public'+quickN;toast('Комната заполнена, ищем другую');setTimeout(()=>connect(0,false,true),50);return}let rs2=false;for(const r of rem.values())if(r.ph=='play')rs2=true;
 if(rs2&&bt-joinBt>1.2){onPh='play';decided=false;joinBt=bt;setLobbyUI(false);setRoleUI();toast('Раунд уже идёт, ты присоединяешься');return}
-if(isHost()){const all=myReady&&[...rem.values()].every(r=>r.rd);if((tot>=2&&all)||lobForce||(tot==1&&myReady&&ocfg.bots>0)){goT+=dt;if(goT>(lobForce?1:2.5)){goT=0;lobForce=false;pub({go:1},1);beginRound()}}else goT=0}
+if(isHost()){const all=myReady&&[...rem.values()].every(r=>r.rd);if((tot>=2&&all)||lobForce||(tot==1&&myReady&&ocfg.bots>0)){const er=startErr();if(er){lobMsg=er;lobMsgT=bt+6;lobForce=false;goT=0}else{goT+=dt;if(goT>(lobForce?1:2.5)){goT=0;lobForce=false;pub({go:1},1);beginRound()}}}else goT=0}
 lobT-=dt;if(lobT<=0){lobT=.5;updLobby()}return}
 if(isHost()){if(botList.length!=ocfg.bots){spawnBots(ocfg.bots);botGen=Math.random().toString(36).slice(2,6);botT=0}
 botList.forEach(b=>b.rem=0);hostBots(dt);snapT-=dt;
 if(snapT<=0&&botList.length){snapT=.2;pub({k:botGen,bs:botList.map(b=>[+b.x.toFixed(1),+b.z.toFixed(1),+b.h.toFixed(2),b.found?2:b.hid?1:0,b.p.userData.t||0])})}}
 else for(const b of botList)if(b.rem&&!b.hid&&!b.found){const k=Math.min(1,dt*10);b.x+=(b.tx-b.x)*k;b.z+=(b.tz-b.z)*k;b.g.rotation.y=b.h;b.g.position.set(b.x,0,b.z);anim(b.g,Math.hypot(b.tx-b.x,b.tz-b.z)*10,bt)}
 if(!decided&&bt-joinBt>1.6){decided=true;
-if(S.pref=='hide'||(S.pref=='auto'&&rs)){role='hide';setRoleUI();toast('Прячься! ')}else{role='seek';setRoleUI()}}
-if(decided&&(tot>1||ocfg.bots>0)){noH=hid==0?noH+dt:0;noS=sk==0?noS+dt:0;
-if(noH>3||noS>4){const sks=assignRoles();role=sks.has(myId)?'seek':'hide';setRoleUI();noH=noS=0;
-if(pg){scene.remove(pg);pg=null;pt=-1}P.x=SP.x+rnd(-6,6);P.z=SP.z;
-toast(role=='seek'?'Новый раунд: ты ищешь!':'Новый раунд: прячься!');for(const r of rem.values())r.role=null;
-if(isHost()){spawnBots(ocfg.bots);botGen=Math.random().toString(36).slice(2,6);botT=0}}}}
+if(S.pref=='hide'||(S.pref=='auto'&&rs)){role='hide';setRoleUI();toast('Раунд идёт. Ты прячешься')}else{role='seek';setRoleUI();toast('Раунд идёт. Ты ищешь')}myStartRole=role;playT=bt}
+if(onPh=='play'&&!roundOver){if(phase==0)onT-=dt;
+if(isHost()&&phase==0){if(hid==0&&(tot>1||ocfg.bots>0)){noH+=dt;if(noH>1.5){pub({end:1,w:'seek'},1);finishRound('seek')}}else noH=0;
+if(sk==0&&tot>1){noS+=dt;if(noS>6){pub({end:1,w:'hide'},1);finishRound('hide')}}else noS=0;
+if(onT<=0){pub({end:1,w:'hide'},1);finishRound('hide')}}
+if(rem.size&&bt-playT>8&&[...rem.values()].every(r=>r.ph=='lobby'))toLobby()}}
 
 /* ---------- Цикл ---------- */
 let last=0,bt=0,fr=0,ft=0,sf=0;const baseP=()=>[.6,1,Math.min(devicePixelRatio,2),Math.min(devicePixelRatio*1.5,3)][S.q];
@@ -917,10 +923,10 @@ bt+=dt;if(loadingOn){lUpdate(dt);R.render(lscene,lcam)}else if(inGame){if(runnin
 function menuUpdate(dt){if(pv){if(pvD==null&&bt-pvT>2.5)pvY+=(Math.sin(bt*.7)*.55-pvY)*Math.min(1,dt*2);pv.rotation.y=pvY;pv.position.y=Math.sin(bt*2)*.015}
 const a=psnow.geometry.attributes.position.array;for(let i=0;i<300;i++){a[i*3+1]-=dt*(.8+(i%4)*.3);if(a[i*3+1]<0)a[i*3+1]=8}psnow.visible=!!S.fx;for(let i=0;i<pBlink.length;i++)pBlink[i].material.emissiveIntensity=.45+.55*Math.abs(Math.sin(bt*3+i));psnow.geometry.attributes.position.needsUpdate=true}
 function update(dt){pathBudget=2;const ks=1-Math.exp(-dt*30);P.yaw+=(P.ty-P.yaw)*ks;P.pitch+=(P.tp-P.pitch)*ks;cdT-=dt;gun.position.z+=(-.6-gun.position.z)*Math.min(1,dt*12);
-if(phase==1){pT+=dt;{const cd=Math.ceil(12-pT);if(cd!==lastCd){lastCd=cd;if(cd<=3&&cd>0)sfx('beep')}}msg(role=='hide'?'Прячься! '+Math.max(0,Math.ceil(12-pT)):'Боты прячутся… '+Math.max(0,Math.ceil(12-pT)));
+if(phase==1){pT+=dt;{const cd=Math.ceil(12-pT);if(cd!==lastCd){lastCd=cd;if(cd<=3&&cd>0)sfx('beep')}}msg(role=='hide'?'Прячься! '+Math.max(0,Math.ceil(12-pT)):(online?'Игроки прячутся... ':'Боты прячутся… ')+Math.max(0,Math.ceil(12-pT)));
 if(role=='seek')mvNow=false;
-for(const b of botList){if(b.hid)continue;const d=Math.hypot(b.tx-b.x,b.tz-b.z);if(d<.9||arrivedP(b)||pT>=11.6)hideBot(b);else navTo(b,b.tx,b.tz,6.2,dt)}
-if(pT>=12){for(const b of botList)if(!b.hid)hideBot(b);phase=0;msg('')}}
+if(!online)for(const b of botList){if(b.hid)continue;const d=Math.hypot(b.tx-b.x,b.tz-b.z);if(d<.9||arrivedP(b)||pT>=11.6)hideBot(b);else navTo(b,b.tx,b.tz,6.2,dt)}
+if(pT>=12){if(!online)for(const b of botList)if(!b.hid)hideBot(b);phase=0;msg('')}}
 if(phase==1&&role=='seek'){}else{
 if(phase==0&&!online){T-=dt;if(T<=0)return endGame(role=='hide');if(role=='seek'&&botList.length&&found>=botList.length)return endGame(true)}
 // движение со сглаживанием
@@ -939,7 +945,7 @@ let ri=0;if(radT>0){const add=(x,z,m)=>{if(ri<radarPool.length){const o=radarPoo
 if(role=='seek'){for(const b of botList)if(!b.found&&b.hid)add(b.x,b.z,radY);for(const r of rem.values())if(r.role=='hide')add(r.x,r.z,radY)}
 else{for(const s of seekers)add(s.x,s.z,radR);for(const r of rem.values())if(r.role=='seek')add(r.x,r.z,radR)}}
 for(;ri<radarPool.length;ri++)radarPool[ri].visible=false;
-if(online)onlineTick(dt);
+if(online){try{onlineTick(dt)}catch(e){try{console.warn('tick',e)}catch(x){}}}
 // камера (вид от третьего лица с орбитой, защитой от стен и сглаживанием)
 const tp=role=='hide'&&pt>=0&&pg;
 if(tp){const cp=Math.cos(P.pitch),fx=-Math.sin(P.yaw)*cp,fy=Math.sin(P.pitch),fz=-Math.cos(P.yaw)*cp;
@@ -958,10 +964,11 @@ for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.t-=dt;q.v.y-=12*dt;q.m.pos
 if(S.fx){const n=[300,800,1800,1800][S.q],a=snow.geometry.attributes.position.array;for(let i=0;i<n;i++){a[i*3+1]-=dt*(1.5+(i%5)*.4);a[i*3]+=Math.sin(bt+i)*dt*.3;if(a[i*3+1]<0)a[i*3+1]=25}
 snow.position.set(P.x,0,P.z);snow.geometry.attributes.position.needsUpdate=true;
 for(let i=0;i<blink.length;i++)blink[i].material.emissiveIntensity=.4+.6*Math.abs(Math.sin(bt*3+i))}
-$('tm').textContent=online?'∞':Math.ceil(T);$('fd').textContent=online?hidCnt:found;if(online)$('tot').textContent=totCnt;$('sc').textContent=score;const bn=[spdT>0&&'Ускорение '+Math.ceil(spdT),radT>0&&'Радар '+Math.ceil(radT),invT>0&&'Невидимость '+Math.ceil(invT)].filter(Boolean).join('  ');$('bon').textContent=bn;$('bon').classList.toggle('hide',!bn)}
+$('tm').textContent=online?(onPh=='play'?Math.ceil(Math.max(0,onT)):'-'):Math.ceil(T);$('fd').textContent=online?hidCnt:found;if(online)$('tot').textContent=totCnt;$('sc').textContent=score;const bn=[spdT>0&&'Ускорение '+Math.ceil(spdT),radT>0&&'Радар '+Math.ceil(radT),invT>0&&'Невидимость '+Math.ceil(invT)].filter(Boolean).join('  ');$('bon').textContent=bn;$('bon').classList.toggle('hide',!bn)}
 function buildOnline(){
 seg('oMode',[['Заражение','infect'],['Классика','classic']],()=>S.mode,v=>S.mode=v);
 seg('oPref',[['Авто','auto'],['Искатель','seek'],['Прячусь','hide']],()=>S.pref,v=>S.pref=v);
+seg('jPref',[['Авто','auto'],['Искатель','seek'],['Прячусь','hide']],()=>S.pref,v=>S.pref=v);
 seg('oBots',[['Без ботов',0],['3 бота',3],['6 ботов',6]],()=>S.obots,v=>S.obots=v);
 if(typeof S.omap!='number'||!allMaps()[S.omap])S.omap=0;
 seg('oMap',allMaps().map((m,i)=>[m.n.slice(0,12),i]),()=>S.omap,v=>S.omap=v)}
@@ -969,7 +976,7 @@ $('oQ').onclick=()=>{quickN=1;$('room').value='public1';connect(0,false,true)};
 $('oDiag').onclick=diag;
 $('oCreate').onclick=()=>connect(0,true);
 $('oGo').onclick=()=>connect(0,false,false,true);
-$('oJoinB').onclick=()=>show('ojoin');$('oCreateB').onclick=()=>{buildOnline();show('ocreate')};$('oRooms').onclick=()=>{show('orooms');openRooms()};
+$('oJoinB').onclick=()=>{buildOnline();show('ojoin')};$('oCreateB').onclick=()=>{buildOnline();show('ocreate')};$('oRooms').onclick=()=>{show('orooms');openRooms()};
 $('jBack').onclick=()=>show('online');$('cBack').onclick=()=>show('online');$('rBack').onclick=()=>{closeRooms();show('online')};$('rRefresh').onclick=()=>openRooms();
 function copyT(t,ok){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast(ok),()=>prompt('Скопируйте:',t));else prompt('Скопируйте:',t)}
 let msel=-1,eo=[],etool='h',eidx=-1;
@@ -1072,19 +1079,29 @@ const b=document.createElement('button');b.className='g';b.style.cssText='paddin
 b.onclick=()=>{(q.d?S.dcl:S.cl)[q.id]=1;S.coins+=q.r;updCoins();save();sfx('pick');buildQuests();buildMenu()};row.append(t,b);el.appendChild(row)})}}
 $('pQ').onclick=()=>show('quests');
 function setLobbyUI(on){$('lobby').classList.toggle('hide',!on);if(on){['fire','wsw','wn'].forEach(i=>$(i).classList.add('hide'));updLobby()}}
-function updLobby(){const L=[(myReady?'[+] ':'[ ] ')+(S.nick||'Я')+' (ты, '+SK[S.sk].n+')'+(isHost()?'  - хозяин':'')];
-for(const[id,r]of rem)L.push((r.rd?'[+] ':'[ ] ')+(r.nm||'Игрок')+' ('+(SK[(r.sk||'0').split(',')[0]|0]||SK[0]).n+')'+(hostId()==id?'  - хозяин':'')+(r.ping!=null?'  '+r.ping+' мс':''));
+function updLobby(){const pf=v=>v=='seek'?'Искатель':v=='hide'?'Прячется':'Авто';
+const L=[(myReady?'[+] ':'[ ] ')+(S.nick||'Я')+' (ты, '+SK[S.sk].n+', роль: '+pf(S.pref)+')'+(isHost()?'  - хозяин':'')];
+for(const[id,r]of rem)L.push((r.rd?'[+] ':'[ ] ')+(r.nm||'Игрок')+' ('+(SK[(r.sk||'0').split(',')[0]|0]||SK[0]).n+', роль: '+pf(r.pf)+')'+(hostId()==id?'  - хозяин':'')+'  ['+relDir(r)+']'+(r.ping!=null?'  '+r.ping+' мс':''));
 $('lbT').textContent='Лобби комнаты '+code.toUpperCase()+'  ('+(ocfg.mode=='classic'?'Классика':'Заражение')+(ocfg.bots?', ботов '+ocfg.bots:'')+')';
-let tail;if(!rem.size)tail='Пока вы одни. Нажмите «Позвать друзей» или отправьте код '+code.toUpperCase()+'.';else tail=isHost()?'Игрок в комнате. Нажмите «Начать игру», когда готовы.':'Ждём, пока хозяин начнёт игру.';
+let tail;const er=startErr();if(!rem.size)tail='Пока вы одни. Нажмите «Позвать друзей» или отправьте код '+code.toUpperCase()+'.';else if(er&&isHost())tail=er;else tail=isHost()?'Игроки в комнате. Нажмите «Начать игру», когда готовы.':'Ждём, пока хозяин начнёт игру.';
 $('lbList').textContent=(bt<lobMsgT?'>> '+lobMsg+'\n':'')+L.join('\n')+'\n\n'+tail+'  Серверов: '+alive;
-$('lbStart').classList.toggle('hide',!isHost());$('lbReady').textContent=myReady?'Не готов':'Готов';renderChat()}
-function beginRound(){onPh='play';setLobbyUI(false);decided=true;noH=noS=0;const sks=assignRoles();role=sks.has(myId)?'seek':'hide';setRoleUI();if(pg){scene.remove(pg);pg=null;pt=-1}
-P.x=SP.x+rnd(-6,6);P.z=SP.z;P.vx=P.vz=0;sfx('round');toast(role=='seek'?'Раунд начался: ты ищешь':'Раунд начался: прячься');for(const r of rem.values())r.role=null;
+$('lbStart').classList.toggle('hide',!isHost());$('lbReady').textContent=myReady?'Не готов':'Готов';
+[['lbRS','seek'],['lbRH','hide'],['lbRA','auto']].forEach(([i,v])=>$(i).classList.toggle('on',S.pref==v));renderChat()}
+function spawnRing(){const a=(hash(myId)%360)*Math.PI/180;P.x=SP.x+Math.cos(a)*3.5;P.z=SP.z+Math.sin(a)*3.5;push(P,.5);P.vx=P.vz=0;P.ty=P.yaw=Math.atan2(-(SP.x-P.x),-(SP.z-P.z));P.tp=0}
+function startErr(){const sks=assignRoles(),n=rem.size+1;if(!sks.size)return 'Нужен хотя бы один искатель: кто-то должен выбрать роль «Искатель».';if(sks.size>=n&&!ocfg.bots)return 'Нужен хотя бы один прячущийся (или включите ботов).';return ''}
+function relDir(r){const dx=r.x-P.x,dz=r.z-P.z,d=Math.hypot(dx,dz),deg=angD(Math.atan2(-dx,-dz),P.yaw)*180/Math.PI;return (Math.abs(deg)<45?'впереди':Math.abs(deg)>135?'сзади':(deg>0?'слева':'справа'))+', '+Math.round(d)+' м'}
+function beginRound(){onPh='play';setLobbyUI(false);decided=true;noH=noS=0;roundOver=false;const sks=assignRoles();role=sks.has(myId)?'seek':'hide';myStartRole=role;setRoleUI();if(pg){scene.remove(pg);pg=null;pt=-1}
+P.x=SP.x+rnd(-6,6);P.z=SP.z;P.vx=P.vz=0;phase=1;pT=0;onT=150;playT=bt;sfx('round');toast(role=='seek'?'Раунд начался: ты ищешь':'Раунд начался: ты прячешься');for(const r of rem.values())r.role=null;
 if(isHost()){spawnBots(ocfg.bots);botGen=Math.random().toString(36).slice(2,6);botT=0}}
+function finishRound(w){if(roundOver||onPh!='play')return;roundOver=true;const win=myStartRole==w,rw=win?30:8;sfx(win?'win':'lose');S.coins+=rw;updCoins();if(win)stat('wins');save();
+msg('Победили '+(w=='seek'?'искатели':'прячущиеся')+(win?'. Ты победил! +':'. В этот раз не повезло. +')+rw+' монет');setTimeout(()=>{if(online&&inGame)toLobby()},5000)}
+function toLobby(){msg('');roundOver=false;onPh='lobby';myReady=false;phase=0;role='seek';botList.forEach(b=>{scene.remove(b.g);scene.remove(b.p)});botList.length=0;botGen='';
+if(pg){scene.remove(pg);pg=null;pt=-1}for(const r of rem.values())r.role=null;spawnRing();setRoleUI();setLobbyUI(true);toast('Раунд окончен. Выберите роль и начните новый')}
 $('lbReady').onclick=()=>{myReady=!myReady;pubState();updLobby()};
 $('lbStart').onclick=()=>{lobForce=true;toast('Начинаем игру')};
 $('lbExit').onclick=()=>{endGame(false,true)};
 $('lbLook').onclick=()=>faceNearest();
+[['lbRS','seek'],['lbRH','hide'],['lbRA','auto']].forEach(([i,v])=>$(i).onclick=()=>{S.pref=v;save();pubState();updLobby()});
 $('lbShare').onclick=()=>{const u=location.href.split('#')[0]+'#'+code;if(navigator.share)navigator.share({title:'Spitamen Online',text:'Заходи в мою игру. Код комнаты: '+code.toUpperCase(),url:u}).catch(()=>{});else copyT(u,'Ссылка скопирована. Код: '+code.toUpperCase())};
 $('chSend').onclick=()=>{sendChat($('chIn').value);$('chIn').value=''};
 $('chIn').onkeydown=e=>{if(e.key=='Enter')$('chSend').onclick()};
