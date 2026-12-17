@@ -300,7 +300,7 @@ $('pCh').onclick=()=>{V=vcopy();refreshPreview();buildWard();show('chars')};
 $('pSt').onclick=()=>{buildSet();show('set')};
 $('sOk').onclick=()=>{if(inGame){hideAll();running=true}else show('menu')};
 $('sExit').onclick=()=>{hideAll();endGame(false,true)};
-$('pOn').onclick=()=>{bgCheck();if(location.hash.length>1&&!location.hash.startsWith('#m-'))$('room').value=location.hash.slice(1);buildOnline();show('online')};
+$('pOn').onclick=()=>{if(location.hash.length>1&&!location.hash.startsWith('#m-'))$('room').value=location.hash.slice(1);buildOnline();show('online')};
 
 let pvY=0,pvD=null,pvT=0,lx2=0;
 document.addEventListener('pointerdown',e=>{if(!inGame&&!e.target.closest('button,input')&&e.clientX<innerWidth*.55){pvD=e.pointerId;lx2=e.clientX}});
@@ -793,12 +793,7 @@ addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='Space')firing=false});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- Онлайн (MQTT: Wi-Fi и мобильный интернет, свой сервер не нужен) ---------- */
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io/mqtt','wss://test.mosquitto.org:8081','wss://broker.mqtt-dashboard.com:8884/mqtt'],TP='spitamen-hide-ota/';
-function markSrv(u,good){S.srvOk=S.srvOk||{};S.srvBad=S.srvBad||{};if(good){S.srvOk[u]=Date.now();delete S.srvBad[u]}else if(!S.srvOk[u]||Date.now()-S.srvOk[u]>3600000)S.srvBad[u]=Date.now();save()}
-function pickSrv(){const now=Date.now(),bad=S.srvBad||{},ok=S.srvOk||{};let L=BROKERS.filter(u=>!(bad[u]&&now-bad[u]<600000));if(L.length<2)L=BROKERS.slice();L.sort((a,b)=>(ok[a]?1:2)-(ok[b]?1:2));return L}
-function bgCheck(){if(typeof mqtt==='undefined')return;BROKERS.forEach((u,i)=>{let c,done=false;const fin=g=>{if(done)return;done=true;markSrv(u,g);try{c.end(true)}catch(e){}};
-try{c=mqtt.connect(u,{connectTimeout:6000,reconnectPeriod:0,clientId:'sc-'+myId+i+Math.random().toString(36).slice(2,5)})}catch(e){markSrv(u,false);return}
-c.on('connect',()=>fin(true));c.on('error',()=>fin(false));setTimeout(()=>fin(false),7000)})}
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker-cn.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker.mqtt-dashboard.com:8884/mqtt','wss://mqtt.eclipseprojects.io/mqtt','wss://test.mosquitto.org:8081','wss://public.mqtthq.com:8084/mqtt','wss://public:public@public.cloud.shiftr.io','wss://broker.mqttdashboard.com:8884/mqtt'],TP='spitamen-hide-ota/';
 let onPh='play',myReady=false,goT=0,lobT=0,lobForce=false,lobMsg='',lobMsgT=0,onT=150,roundOver=false,myStartRole='seek',playT=0,lastHost='';const oSk=()=>S.sk;
 function faceNearest(){let bd=1e9,br=null;for(const r of rem.values()){const d=Math.hypot(r.x-P.x,r.z-P.z);if(d<bd){bd=d;br=r}}if(br){P.ty=Math.atan2(-(br.x-P.x),-(br.z-P.z));P.tp=0}}
 let joinCb=null,joinTO=0;let mqs=[],cfgStr='',alive=0,qn=0,connTO=0,code='',joinBt=0,decided=false,noH=0,noS=0,hidCnt=0,totCnt=1;const myId=Math.random().toString(36).slice(2,8),rem=new Map();
@@ -815,7 +810,7 @@ const chatLog=[];let lastChat=0;
 const cleanChat=t=>String(t==null?'':t).replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,60);
 function addChat(nm,t){chatLog.push({nm,t,at:Date.now()});if(chatLog.length>8)chatLog.shift();renderChat()}
 function renderChat(){const el=$('chat'),now=Date.now(),lim=onPh=='lobby'?90000:14000,L=chatLog.filter(m=>now-m.at<lim).slice(-6);el.innerHTML='';L.forEach(m=>{const d=document.createElement('div');d.textContent=m.nm+': '+m.t;el.appendChild(d)})}
-function sendChat(t){t=cleanChat(t);if(!t||Date.now()-lastChat<800||!online)return;lastChat=Date.now();pub({cm:t},1);addChat(S.nick||'Я',t)}
+function sendChat(t){t=cleanChat(t);if(!t||Date.now()-lastChat<800||!online)return;lastChat=Date.now();pub({ch:t},1);addChat(S.nick||'Я',t)}
 function updRoster(){const tg=r=>r=='seek'?'[Иск]':r=='hide'?'[Пр]':r=='out'?'[вне]':'';const L=[tg(role)+' '+(S.nick||'Я')+' (ты)'];for(const r of rem.values())L.push(tg(r.role)+' '+(r.nm||'Игрок')+(r.ping!=null?'  '+r.ping+' мс':''));
 const e=$('plist');e.textContent='Онлайн: '+(rem.size+1)+'  серверов: '+alive+'\n'+L.join('\n');e.classList.remove('hide');renderChat()}
 function hostId(){let h=myId;for(const id of rem.keys())if(id<h)h=id;return h}
@@ -837,7 +832,7 @@ if(p.q!=null){const key=p.id+':'+p.q;if(seenK.has(key))return;seenK.add(key);if(
 if(p.bye){dropR(p.id);return}
 if(p.hi){pubState();return}
 if(p.end){if(onPh=='play')finishRound(p.w=='seek'?'seek':'hide');return}
-if(typeof p.cm=='string'){const r0=rem.get(p.id),tx=cleanChat(p.cm);if(tx){addChat((r0&&r0.nm)||'Игрок',tx);sfx('join')}return}
+if(p.ch!=null){const r0=rem.get(p.id);addChat((r0&&r0.nm)||cleanNick(p.nm)||'Игрок',cleanChat(p.ch));sfx('join');return}
 if(p.pg){pub({pn:p.pg,to:p.id});return}
 if(p.pn){if(p.to==myId){const r1=rem.get(p.id);if(r1)r1.ping=Math.min(9999,Date.now()-p.pn)}return}
 if(p.go){if(inGame&&online&&onPh=='lobby')beginRound();return}
@@ -861,18 +856,18 @@ if(typeof mqtt==='undefined'){$('ost').textContent='Не загрузилась 
 closeRooms();leave();code=c;isQuick=!!quick;ocfg={mode:'infect',bots:0,mid:'',map:null};pendingMap=null;curMid='';seenK.clear();cfgStr='';
 if(create&&!/^public/.test(c)){const mm=allMaps()[S.omap]||BUILTIN[0],pl=cleanMap({n:mm.n,env:mm.env,bnd:mm.bnd,fl:mm.fl,l:getList(mm,mulberry(hash(c)))});
 ocfg={mode:S.mode,bots:S.obots,mid:Math.random().toString(36).slice(2,8),map:pl};pendingMap=pl;curMid=ocfg.mid;cfgStr=JSON.stringify(ocfg)}
-const SRV=pickSrv();let started=false;const st=SRV.map(()=>'wait'),showSt=()=>{if(!started&&!(joinOnly&&alive))$('ost').textContent='Подключение: '+st.map((x,i)=>(i+1)+' '+(x=='ok'?'готов':x=='err'?'нет':'...')).join(', ')};showSt();
+let started=false;const st=BROKERS.map(()=>'wait'),showSt=()=>{if(!started&&!(joinOnly&&alive))$('ost').textContent='Подключение: '+st.map((x,i)=>(i+1)+' '+(x=='ok'?'готов':x=='err'?'нет':'...')).join(', ')};showSt();
 if(joinOnly){joinCb=()=>{started=true;clearTimeout(connTO);try{history.replaceState(null,'','#'+c)}catch(e){}$('ost').textContent='';start('online')};
 joinTO=setTimeout(()=>{if(joinCb){joinCb=null;const a=alive;leave();$('ost').textContent=a?'Комната «'+c.toUpperCase()+'» не найдена. Проверьте код. Хозяин должен создать комнату и держать игру открытой.':'Не удалось подключиться ни к одному серверу. Нажмите «Проверить соединение», смените сеть или отключите VPN.'}},10000)}
-SRV.forEach((url,bi)=>{let cn;try{cn=mqtt.connect(url,{clientId:'sp-'+myId+bi+Math.random().toString(36).slice(2,5),clean:true,connectTimeout:7000,reconnectPeriod:3000,keepalive:30})}catch(e){st[bi]='err';showSt();return}
+BROKERS.forEach((url,bi)=>{let cn;try{cn=mqtt.connect(url,{clientId:'sp-'+myId+bi+Math.random().toString(36).slice(2,5),clean:true,connectTimeout:7000,reconnectPeriod:3000,keepalive:30})}catch(e){st[bi]='err';showSt();return}
 mqs.push(cn);let on=false;
-cn.on('connect',()=>{if(!on){on=true;alive++;markSrv(url,true)}st[bi]='ok';showSt();
+cn.on('connect',()=>{if(!on){on=true;alive++}st[bi]='ok';showSt();
 cn.subscribe(TP+c+'/cfg',{qos:0});
 cn.subscribe(TP+c+'/s',{qos:0},err=>{if(err)return;if(cfgStr)cn.publish(TP+c+'/cfg',cfgStr,{retain:true,qos:0});
 if(joinOnly){if(joinCb)$('ost').textContent='Ищем комнату '+c.toUpperCase()+'...'}
 else if(!started){started=true;clearTimeout(connTO);try{history.replaceState(null,'','#'+c)}catch(e){}$('ost').textContent='';start('online')}})});
 cn.on('close',()=>{if(on){on=false;alive=Math.max(0,alive-1)}st[bi]='err';showSt()});
-cn.on('message',onMsg);cn.on('error',()=>{if(!on)markSrv(url,false);st[bi]='err';showSt()})});
+cn.on('message',onMsg);cn.on('error',()=>{st[bi]='err';showSt()})});
 clearTimeout(connTO);if(!joinOnly)connTO=setTimeout(()=>{if(!started){leave();$('ost').textContent='Не удалось подключиться ни к одному серверу. Нажмите «Проверить соединение», смените сеть (Wi-Fi или мобильный интернет) или отключите VPN.'}},14000)}
 let rlCl=[],rlTO=0;const rlMap=new Map();
 function closeRooms(){rlCl.forEach(c=>{try{c.end(true)}catch(e){}});rlCl=[];clearInterval(rlTO)}
@@ -881,16 +876,16 @@ if(!L.length){const d=document.createElement('div');d.className='g';d.style.cssT
 L.forEach(r=>{const b=document.createElement('button');b.className='g';b.textContent=r.c.toUpperCase()+'   хозяин: '+r.h+'   игроков: '+r.n+'   '+(r.m=='classic'?'Классика':'Заражение')+(r.b?'   боты: '+r.b:'')+'   '+r.mp+(r.ph=='play'?'   (идёт игра)':'   (лобби)');b.onclick=()=>{closeRooms();$('room').value=r.c;connect(0,false,false,true)};el.appendChild(b)});
 if(L.length)$('ost').textContent='Найдено комнат: '+L.length}
 function openRooms(){closeRooms();rlMap.clear();if(typeof mqtt==='undefined'){$('ost').textContent='Нет связи с сервером. Нужен интернет.';return}$('ost').textContent='Ищем комнаты...';
-pickSrv().forEach((u,i)=>{let c;try{c=mqtt.connect(u,{connectTimeout:6000,reconnectPeriod:0,clientId:'sr-'+myId+i+Math.random().toString(36).slice(2,5)})}catch(e){return}
+BROKERS.forEach((u,i)=>{let c;try{c=mqtt.connect(u,{connectTimeout:6000,reconnectPeriod:0,clientId:'sr-'+myId+i+Math.random().toString(36).slice(2,5)})}catch(e){return}
 rlCl.push(c);c.on('connect',()=>c.subscribe(TP+'rooms/+'));c.on('error',()=>{});
 c.on('message',(t,m)=>{let p;try{p=JSON.parse(m.toString())}catch(e){return}if(!p||!p.c)return;const cd=String(p.c).replace(/[^a-z0-9]/g,'').slice(0,12);if(!cd)return;
 rlMap.set(cd,{c:cd,h:cleanNick(p.h)||'Игрок',n:p.n|0,m:p.m,b:p.b|0,mp:String(p.mp||'').slice(0,18),ph:p.ph,at:Date.now()});drawRooms()})});
 rlTO=setInterval(drawRooms,2000);setTimeout(drawRooms,7000)}
 function diag(){if(typeof mqtt==='undefined'){$('ost').textContent='Библиотека онлайна не загрузилась. Нужен интернет.';return}
 const res=BROKERS.map(()=>'...'),show=()=>{$('ost').textContent='Проверка: '+res.map((x,i)=>'сервер '+(i+1)+' '+x).join(', ')};show();
-BROKERS.forEach((u,i)=>{let c;const t0=Date.now(),fin=(r,g)=>{if(res[i]!='...')return;res[i]=r;markSrv(u,!!g);show();try{c.end(true)}catch(e){}};
+BROKERS.forEach((u,i)=>{let c;const t0=Date.now(),fin=r=>{if(res[i]!='...')return;res[i]=r;show();try{c.end(true)}catch(e){}};
 try{c=mqtt.connect(u,{connectTimeout:6000,reconnectPeriod:0})}catch(e){res[i]='ошибка';show();return}
-c.on('connect',()=>fin('работает ('+(Date.now()-t0)+' мс)',true));c.on('error',()=>fin('недоступен',false));setTimeout(()=>fin('недоступен',false),7000)})}
+c.on('connect',()=>fin('работает ('+(Date.now()-t0)+' мс)'));c.on('error',()=>fin('недоступен'));setTimeout(()=>fin('недоступен'),7000)})}
 setInterval(()=>{if(online&&inGame)pubState();const n=Date.now();for(const[id,r]of [...rem])if(n-(r.seen||n)>10000){dropR(id);toast('Игрок вышел')}},100);
 setInterval(()=>{if(online&&inGame)pub({pg:Date.now()})},3000);
 setInterval(()=>{if(online&&inGame&&isHost()){const m=JSON.stringify({c:code,h:S.nick,n:rem.size+1,m:ocfg.mode,b:ocfg.bots,mp:(ocfg.map&&ocfg.map.n)||'Город',ph:onPh});for(const c of mqs)if(c.connected)try{c.publish(TP+'rooms/'+code,m)}catch(e){}}},5000);
@@ -981,8 +976,7 @@ $('oQ').onclick=()=>{quickN=1;$('room').value='public1';connect(0,false,true)};
 $('oDiag').onclick=diag;
 $('oCreate').onclick=()=>connect(0,true);
 $('oGo').onclick=()=>connect(0,false,false,true);
-$('oJoinB').onclick=()=>{buildOnline();show('ojoin')};
-setTimeout(bgCheck,3500);$('oCreateB').onclick=()=>{buildOnline();show('ocreate')};$('oRooms').onclick=()=>{show('orooms');openRooms()};
+$('oJoinB').onclick=()=>{buildOnline();show('ojoin')};$('oCreateB').onclick=()=>{buildOnline();show('ocreate')};$('oRooms').onclick=()=>{show('orooms');openRooms()};
 $('jBack').onclick=()=>show('online');$('cBack').onclick=()=>show('online');$('rBack').onclick=()=>{closeRooms();show('online')};$('rRefresh').onclick=()=>openRooms();
 function copyT(t,ok){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast(ok),()=>prompt('Скопируйте:',t));else prompt('Скопируйте:',t)}
 let msel=-1,eo=[],etool='h',eidx=-1;
